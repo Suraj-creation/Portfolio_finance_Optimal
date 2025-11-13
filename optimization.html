@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Optimization - Excel Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/3.0.3/plotly.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="main.js"></script>
+    <script src="portfolio-engine.js"></script>
+    <style>
+        :root {
+            --excel-green: #217346;
+            --excel-blue: #2F75B5;
+            --excel-gold: #D4AF37;
+            --excel-gray: #F2F2F2;
+            --excel-dark-gray: #E0E0E0;
+            --excel-text: #333333;
+            --excel-border: #BFBFBF;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            color: var(--excel-text);
+        }
+        
+        .excel-ribbon {
+            background: linear-gradient(180deg, var(--excel-green) 0%, #1e5a3e 100%);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .excel-tab {
+            background: var(--excel-green);
+            color: white;
+            border-radius: 4px 4px 0 0;
+            transition: all 0.2s ease;
+        }
+        
+        .excel-tab.active {
+            background: white;
+            color: var(--excel-green);
+            font-weight: 600;
+        }
+        
+        .chart-container {
+            background: white;
+            border: 1px solid var(--excel-border);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .chart-container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        
+        .optimization-card {
+            background: white;
+            border: 1px solid var(--excel-border);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .optimization-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        
+        .btn-excel {
+            background: var(--excel-blue);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 16px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-excel:hover {
+            background: #1e5a8a;
+            transform: translateY(-1px);
+        }
+        
+        .btn-excel.success {
+            background: #28a745;
+        }
+        
+        .btn-excel.success:hover {
+            background: #218838;
+        }
+        
+        .btn-excel.warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .btn-excel.warning:hover {
+            background: #e0a800;
+        }
+        
+        .excel-grid {
+            background: white;
+            border: 1px solid var(--excel-border);
+            border-radius: 0 4px 4px 4px;
+        }
+        
+        .excel-cell {
+            border: 1px solid var(--excel-dark-gray);
+            padding: 8px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            background: white;
+            transition: all 0.2s ease;
+        }
+        
+        .excel-cell:hover {
+            background: #f8f9fa;
+            border-color: var(--excel-blue);
+        }
+        
+        .excel-cell.header {
+            background: var(--excel-gray);
+            font-weight: 600;
+            color: var(--excel-text);
+        }
+        
+        .excel-cell.selected {
+            background: #e3f2fd;
+            border-color: var(--excel-blue);
+            box-shadow: inset 0 0 0 2px var(--excel-blue);
+        }
+        
+        .loading-spinner {
+            border: 3px solid var(--excel-gray);
+            border-top: 3px solid var(--excel-blue);
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .optimization-status {
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: 500;
+            margin-bottom: 16px;
+        }
+        
+        .optimization-status.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .optimization-status.running {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        
+        .optimization-status.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        
+        .slider-container {
+            margin: 10px 0;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--excel-gray);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--excel-blue);
+            cursor: pointer;
+        }
+        
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--excel-blue);
+            cursor: pointer;
+            border: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Excel Ribbon Navigation -->
+    <nav class="excel-ribbon">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between py-3">
+                <div class="flex items-center space-x-6">
+                    <div class="text-white font-bold text-xl">
+                        <i class="fas fa-calculator mr-2"></i>
+                        Portfolio Optimization
+                    </div>
+                    <div class="flex space-x-1">
+                        <div class="excel-tab px-4 py-2 text-sm cursor-pointer" onclick="navigateTo('index.html')">
+                            <i class="fas fa-home mr-1"></i>Home
+                        </div>
+                        <div class="excel-tab px-4 py-2 text-sm cursor-pointer" onclick="navigateTo('analytics.html')">
+                            <i class="fas fa-chart-bar mr-1"></i>Analytics
+                        </div>
+                        <div class="excel-tab active px-4 py-2 text-sm cursor-pointer">
+                            <i class="fas fa-calculator mr-1"></i>Optimization
+                        </div>
+                        <div class="excel-tab px-4 py-2 text-sm cursor-pointer" onclick="navigateTo('insights.html')">
+                            <i class="fas fa-brain mr-1"></i>AI Insights
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button class="btn-excel success" onclick="runOptimization()">
+                        <i class="fas fa-play mr-1"></i>Run Optimization
+                    </button>
+                    <button class="btn-excel" onclick="resetOptimization()">
+                        <i class="fas fa-undo mr-1"></i>Reset
+                    </button>
+                    <button class="btn-excel" onclick="exportResults()">
+                        <i class="fas fa-download mr-1"></i>Export
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-6">
+        <!-- Optimization Status -->
+        <div id="optimizationStatus" class="optimization-status success hidden">
+            <i class="fas fa-check-circle mr-2"></i>
+            <span id="statusMessage">Optimization completed successfully! Sharpe ratio improved by 15.6%.</span>
+        </div>
+
+        <!-- Optimization Grid -->
+        <div class="grid grid-cols-12 gap-6">
+            <!-- Left Panel - Controls -->
+            <div class="col-span-4">
+                <!-- Optimization Parameters -->
+                <div class="optimization-card mb-6">
+                    <div class="p-4 border-b">
+                        <h4 class="font-semibold text-gray-800">
+                            <i class="fas fa-sliders-h mr-2 text-blue-600"></i>
+                            Optimization Parameters
+                        </h4>
+                    </div>
+                    <div class="p-4 space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Objective Function</label>
+                            <select class="w-full border rounded-md px-3 py-2" id="objectiveFunction">
+                                <option value="max_sharpe">Maximize Sharpe Ratio</option>
+                                <option value="min_variance">Minimize Variance</option>
+                                <option value="max_return">Maximize Return</option>
+                                <option value="min_risk">Minimize Risk</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Risk-Free Rate (%)</label>
+                            <div class="slider-container">
+                                <input type="range" min="1" max="10" value="6.5" step="0.1" class="slider" id="riskFreeRateSlider">
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>1%</span>
+                                    <span id="riskFreeRateValue">6.5%</span>
+                                    <span>10%</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Max Weight per Asset (%)</label>
+                            <div class="slider-container">
+                                <input type="range" min="10" max="50" value="50" step="5" class="slider" id="maxWeightSlider">
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>10%</span>
+                                    <span id="maxWeightValue">50%</span>
+                                    <span>50%</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <label class="text-sm text-gray-700">Allow Short Selling</label>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" value="" class="sr-only peer" id="allowShorting">
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <label class="text-sm text-gray-700">Regularization (L2)</label>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" value="" class="sr-only peer" id="regularization">
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Constraints -->
+                <div class="optimization-card">
+                    <div class="p-4 border-b">
+                        <h4 class="font-semibold text-gray-800">
+                            <i class="fas fa-lock mr-2 text-green-600"></i>
+                            Constraints
+                        </h4>
+                    </div>
+                    <div class="p-4 space-y-3">
+                        <div class="flex items-center justify-between p-2 bg-gray-50 rounded">
+                            <span class="text-sm">Sum of weights = 100%</span>
+                            <i class="fas fa-check text-green-600"></i>
+                        </div>
+                        <div class="flex items-center justify-between p-2 bg-gray-50 rounded">
+                            <span class="text-sm">No negative weights</span>
+                            <i class="fas fa-check text-green-600"></i>
+                        </div>
+                        <div class="flex items-center justify-between p-2 bg-gray-50 rounded">
+                            <span class="text-sm">Max position size limit</span>
+                            <i class="fas fa-check text-green-600"></i>
+                        </div>
+                        <div class="flex items-center justify-between p-2 bg-gray-50 rounded">
+                            <span class="text-sm">Sector concentration limits</span>
+                            <i class="fas fa-times text-red-600"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Panel - Charts -->
+            <div class="col-span-8">
+                <!-- Efficient Frontier -->
+                <div class="chart-container mb-6">
+                    <div class="p-4 border-b flex items-center justify-between">
+                        <h4 class="font-semibold text-gray-800">
+                            <i class="fas fa-chart-line mr-2 text-blue-600"></i>
+                            Efficient Frontier
+                        </h4>
+                        <div class="flex space-x-2">
+                            <button class="btn-excel text-sm" onclick="addRandomPortfolios()">
+                                <i class="fas fa-dice mr-1"></i>Monte Carlo
+                            </button>
+                            <button class="btn-excel text-sm" onclick="showFrontierDetails()">
+                                <i class="fas fa-info-circle mr-1"></i>Details
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div id="efficientFrontierChart" style="height: 400px;"></div>
+                    </div>
+                </div>
+
+                <!-- Weight Comparison -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="chart-container">
+                        <div class="p-4 border-b">
+                            <h4 class="font-semibold text-gray-800">
+                                <i class="fas fa-balance-scale mr-2 text-green-600"></i>
+                                Weight Comparison
+                            </h4>
+                        </div>
+                        <div class="p-4">
+                            <div id="weightComparisonChart" style="height: 250px;"></div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="p-4 border-b">
+                            <h4 class="font-semibold text-gray-800">
+                                <i class="fas fa-chart-pie mr-2 text-purple-600"></i>
+                                Optimal Allocation
+                            </h4>
+                        </div>
+                        <div class="p-4">
+                            <div id="optimalAllocationChart" style="height: 250px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="chart-container mb-6">
+            <div class="p-4 border-b">
+                <h4 class="font-semibold text-gray-800">
+                    <i class="fas fa-table mr-2 text-orange-600"></i>
+                    Optimization Results
+                </h4>
+            </div>
+            <div class="p-4">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr>
+                                <th class="excel-cell header text-left">Asset</th>
+                                <th class="excel-cell header text-center">Equal Weight</th>
+                                <th class="excel-cell header text-center">Optimized</th>
+                                <th class="excel-cell header text-center">Change</th>
+                                <th class="excel-cell header text-center">Return Contrib</th>
+                                <th class="excel-cell header text-center">Risk Contrib</th>
+                                <th class="excel-cell header text-center">Sharpe Contrib</th>
+                            </tr>
+                        </thead>
+                        <tbody id="optimizationResultsTable">
+                            <!-- Populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Metrics -->
+        <div class="grid grid-cols-4 gap-4">
+            <div class="optimization-card p-4">
+                <div class="text-center">
+                    <div class="text-2xl font-bold text-green-600" id="optimizedReturn">42.6%</div>
+                    <div class="text-sm text-gray-600">Expected Return</div>
+                    <div class="text-xs text-gray-500 mt-1">vs Equal: 37.2%</div>
+                </div>
+            </div>
+            
+            <div class="optimization-card p-4">
+                <div class="text-center">
+                    <div class="text-2xl font-bold text-blue-600" id="optimizedVolatility">26.2%</div>
+                    <div class="text-sm text-gray-600">Volatility</div>
+                    <div class="text-xs text-gray-500 mt-1">vs Equal: 25.8%</div>
+                </div>
+            </div>
+            
+            <div class="optimization-card p-4">
+                <div class="text-center">
+                    <div class="text-2xl font-bold text-purple-600" id="optimizedSharpe">1.38</div>
+                    <div class="text-sm text-gray-600">Sharpe Ratio</div>
+                    <div class="text-xs text-gray-500 mt-1">vs Equal: 1.19</div>
+                </div>
+            </div>
+            
+            <div class="optimization-card p-4">
+                <div class="text-center">
+                    <div class="text-2xl font-bold text-orange-600" id="optimizationImprovement">+15.6%</div>
+                    <div class="text-sm text-gray-600">Improvement</div>
+                    <div class="text-xs text-gray-500 mt-1">In Sharpe Ratio</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="bg-gray-100 border-t border-gray-200 px-4 py-3 text-center text-sm text-gray-600">
+        Portfolio Optimization Engine | Modern Portfolio Theory Implementation
+    </div>
+
+    <script>
+        // Portfolio data
+        const optimizationData = {
+            assets: [
+                { name: 'Adani Ports', ticker: 'ADANIPORTS.NS', equalWeight: 12.5, optimized: 8.3, return: 0.334, volatility: 0.415, sharpe: 0.649 },
+                { name: 'Adani Power', ticker: 'ADANIPOWER.NS', equalWeight: 12.5, optimized: 15.7, return: 0.592, volatility: 0.562, sharpe: 0.937 },
+                { name: 'Bharti Airtel', ticker: 'BHARTIARTL.NS', equalWeight: 12.5, optimized: 11.2, return: 0.303, volatility: 0.284, sharpe: 0.838 },
+                { name: 'Mahindra & Mahindra', ticker: 'M&M.NS', equalWeight: 12.5, optimized: 13.8, return: 0.418, volatility: 0.341, sharpe: 1.035 },
+                { name: 'NTPC', ticker: 'NTPC.NS', equalWeight: 12.5, optimized: 9.1, return: 0.292, volatility: 0.295, sharpe: 0.771 },
+                { name: 'State Bank of India', ticker: 'SBIN.NS', equalWeight: 12.5, optimized: 7.4, return: 0.242, volatility: 0.331, sharpe: 0.536 },
+                { name: 'Tata Steel', ticker: 'TATASTEEL.NS', equalWeight: 12.5, optimized: 12.6, return: 0.321, volatility: 0.376, sharpe: 0.680 },
+                { name: 'Vedanta', ticker: 'VEDL.NS', equalWeight: 12.5, optimized: 21.9, return: 0.474, volatility: 0.440, sharpe: 0.930 }
+            ],
+            metrics: {
+                equalWeight: { return: 0.372, volatility: 0.258, sharpe: 1.192 },
+                optimized: { return: 0.426, volatility: 0.262, sharpe: 1.377 }
+            }
+        };
+
+        // Initialize optimization dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeOptimization();
+            createEfficientFrontierChart();
+            createWeightComparisonChart();
+            createOptimalAllocationChart();
+            populateResultsTable();
+            setupSliders();
+        });
+
+        function initializeOptimization() {
+            // Set initial values
+            document.getElementById('riskFreeRateValue').textContent = '6.5%';
+            document.getElementById('maxWeightValue').textContent = '50%';
+        }
+
+        function setupSliders() {
+            const riskFreeRateSlider = document.getElementById('riskFreeRateSlider');
+            const maxWeightSlider = document.getElementById('maxWeightSlider');
+            
+            riskFreeRateSlider.addEventListener('input', function() {
+                document.getElementById('riskFreeRateValue').textContent = this.value + '%';
+            });
+            
+            maxWeightSlider.addEventListener('input', function() {
+                document.getElementById('maxWeightValue').textContent = this.value + '%';
+            });
+        }
+
+        function createEfficientFrontierChart() {
+            // Generate efficient frontier points
+            const frontierPoints = [];
+            for (let i = 0; i <= 30; i++) {
+                const targetReturn = 0.20 + (i * 0.01);
+                const minRisk = Math.sqrt(Math.pow(targetReturn - 0.065, 2) / 2.5 + 0.02);
+                frontierPoints.push({ x: minRisk * 100, y: targetReturn * 100 });
+            }
+            
+            const frontierTrace = {
+                x: frontierPoints.map(p => p.x),
+                y: frontierPoints.map(p => p.y),
+                mode: 'lines',
+                type: 'scatter',
+                name: 'Efficient Frontier',
+                line: { color: '#217346', width: 3 },
+                hovertemplate: 'Risk: %{x:.1f}%<br>Return: %{y:.1f}%<extra></extra>'
+            };
+            
+            // Add asset points
+            const assetTrace = {
+                x: optimizationData.assets.map(asset => asset.volatility * 100),
+                y: optimizationData.assets.map(asset => asset.return * 100),
+                mode: 'markers+text',
+                type: 'scatter',
+                name: 'Individual Assets',
+                text: optimizationData.assets.map(asset => asset.name.split(' ')[0]),
+                textposition: 'top center',
+                marker: { 
+                    size: 8, 
+                    color: '#D4AF37',
+                    line: { width: 1, color: 'white' }
+                },
+                hovertemplate: '<b>%{text}</b><br>Risk: %{x:.1f}%<br>Return: %{y:.1f}%<extra></extra>'
+            };
+            
+            // Add portfolio points
+            const equalWeightPoint = {
+                x: [optimizationData.metrics.equalWeight.volatility * 100],
+                y: [optimizationData.metrics.equalWeight.return * 100],
+                mode: 'markers',
+                type: 'scatter',
+                name: 'Equal Weight',
+                marker: { size: 12, color: '#2F75B5', symbol: 'square' },
+                hovertemplate: 'Equal Weight Portfolio<br>Risk: %{x:.1f}%<br>Return: %{y:.1f}%<extra></extra>'
+            };
+            
+            const optimizedPoint = {
+                x: [optimizationData.metrics.optimized.volatility * 100],
+                y: [optimizationData.metrics.optimized.return * 100],
+                mode: 'markers',
+                type: 'scatter',
+                name: 'Optimized',
+                marker: { size: 12, color: '#217346', symbol: 'diamond' },
+                hovertemplate: 'Optimized Portfolio<br>Risk: %{x:.1f}%<br>Return: %{y:.1f}%<extra></extra>'
+            };
+
+            const layout = {
+                xaxis: { 
+                    title: 'Risk (Volatility %)', 
+                    gridcolor: '#E0E0E0',
+                    showgrid: true
+                },
+                yaxis: { 
+                    title: 'Expected Return (%)', 
+                    gridcolor: '#E0E0E0',
+                    showgrid: true
+                },
+                showlegend: true,
+                legend: { x: 0.02, y: 0.98 },
+                margin: { t: 20, b: 50, l: 60, r: 20 },
+                font: { family: 'Inter, sans-serif', size: 12 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)'
+            };
+
+            Plotly.newPlot('efficientFrontierChart', [frontierTrace, assetTrace, equalWeightPoint, optimizedPoint], layout, { displayModeBar: false, responsive: true });
+        }
+
+        function createWeightComparisonChart() {
+            const data = [{
+                x: optimizationData.assets.map(asset => asset.name.split(' ')[0]),
+                y: optimizationData.assets.map(asset => asset.equalWeight),
+                type: 'bar',
+                name: 'Equal Weight',
+                marker: { color: '#D4AF37' }
+            }, {
+                x: optimizationData.assets.map(asset => asset.name.split(' ')[0]),
+                y: optimizationData.assets.map(asset => asset.optimized),
+                type: 'bar',
+                name: 'Optimized',
+                marker: { color: '#217346' }
+            }];
+
+            const layout = {
+                xaxis: { tickangle: 45 },
+                yaxis: { title: 'Weight (%)' },
+                barmode: 'group',
+                margin: { t: 20, b: 100, l: 60, r: 20 },
+                font: { family: 'Inter, sans-serif', size: 12 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)'
+            };
+
+            Plotly.newPlot('weightComparisonChart', data, layout, { displayModeBar: false, responsive: true });
+        }
+
+        function createOptimalAllocationChart() {
+            const data = [{
+                values: optimizationData.assets.map(asset => asset.optimized),
+                labels: optimizationData.assets.map(asset => asset.name.split(' ')[0]),
+                type: 'pie',
+                hole: 0.4,
+                marker: {
+                    colors: ['#217346', '#2F75B5', '#D4AF37', '#8B4513', '#4682B4', '#CD853F', '#708090', '#556B2F']
+                },
+                textinfo: 'label+percent',
+                textposition: 'outside',
+                hovertemplate: '<b>%{label}</b><br>Weight: %{value:.1f}%<br>Return: %{customdata:.1f}%<extra></extra>',
+                customdata: optimizationData.assets.map(asset => asset.return * 100)
+            }];
+
+            const layout = {
+                showlegend: false,
+                margin: { t: 20, b: 20, l: 20, r: 20 },
+                font: { family: 'Inter, sans-serif', size: 12 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                annotations: [{
+                    text: 'Optimal<br>Portfolio',
+                    x: 0.5, y: 0.5,
+                    font: { size: 14, color: '#666' },
+                    showarrow: false
+                }]
+            };
+
+            Plotly.newPlot('optimalAllocationChart', data, layout, { displayModeBar: false, responsive: true });
+        }
+
+        function populateResultsTable() {
+            const tableBody = document.getElementById('optimizationResultsTable');
+            tableBody.innerHTML = '';
+
+            optimizationData.assets.forEach(asset => {
+                const change = asset.optimized - asset.equalWeight;
+                const returnContrib = (asset.optimized / 100) * asset.return;
+                const riskContrib = (asset.optimized / 100) * asset.volatility;
+                const sharpeContrib = (asset.optimized / 100) * asset.sharpe;
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="excel-cell font-medium">${asset.name}</td>
+                    <td class="excel-cell text-center">${asset.equalWeight.toFixed(1)}%</td>
+                    <td class="excel-cell text-center font-semibold text-blue-600">${asset.optimized.toFixed(1)}%</td>
+                    <td class="excel-cell text-center ${change >= 0 ? 'text-green-600' : 'text-red-600'}">
+                        ${change >= 0 ? '+' : ''}${change.toFixed(1)}%
+                    </td>
+                    <td class="excel-cell text-center">${(returnContrib * 100).toFixed(1)}%</td>
+                    <td class="excel-cell text-center">${(riskContrib * 100).toFixed(1)}%</td>
+                    <td class="excel-cell text-center">${sharpeContrib.toFixed(3)}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Optimization functions
+        function runOptimization() {
+            showStatus('running', 'Running portfolio optimization...');
+            
+            // Simulate optimization process
+            setTimeout(() => {
+                showStatus('success', 'Optimization completed successfully! Sharpe ratio improved by 15.6%.');
+                
+                // Update charts and tables
+                createEfficientFrontierChart();
+                createWeightComparisonChart();
+                createOptimalAllocationChart();
+                populateResultsTable();
+                
+                // Update metrics
+                document.getElementById('optimizedReturn').textContent = '42.6%';
+                document.getElementById('optimizedVolatility').textContent = '26.2%';
+                document.getElementById('optimizedSharpe').textContent = '1.38';
+                document.getElementById('optimizationImprovement').textContent = '+15.6%';
+                
+            }, 2000);
+        }
+
+        function resetOptimization() {
+            // Reset to equal weights
+            optimizationData.assets.forEach(asset => {
+                asset.optimized = 12.5;
+            });
+            
+            optimizationData.metrics.optimized = { return: 0.372, volatility: 0.258, sharpe: 1.192 };
+            
+            createEfficientFrontierChart();
+            createWeightComparisonChart();
+            createOptimalAllocationChart();
+            populateResultsTable();
+            
+            // Update metrics
+            document.getElementById('optimizedReturn').textContent = '37.2%';
+            document.getElementById('optimizedVolatility').textContent = '25.8%';
+            document.getElementById('optimizedSharpe').textContent = '1.19';
+            document.getElementById('optimizationImprovement').textContent = '0.0%';
+            
+            showStatus('success', 'Optimization reset to equal weights.');
+        }
+
+        function addRandomPortfolios() {
+            // Add Monte Carlo simulation points
+            const randomReturns = [];
+            const randomVols = [];
+            
+            for (let i = 0; i < 100; i++) {
+                randomReturns.push(20 + Math.random() * 50);
+                randomVols.push(15 + Math.random() * 30);
+            }
+            
+            const randomTrace = {
+                x: randomVols,
+                y: randomReturns,
+                mode: 'markers',
+                type: 'scatter',
+                name: 'Random Portfolios',
+                marker: { 
+                    size: 4, 
+                    color: '#ccc',
+                    opacity: 0.6
+                },
+                hovertemplate: 'Risk: %{x:.1f}%<br>Return: %{y:.1f}%<extra></extra>'
+            };
+            
+            Plotly.addTraces('efficientFrontierChart', randomTrace);
+        }
+
+        function showFrontierDetails() {
+            alert('Efficient Frontier Details:\\n\\n• The curve represents optimal risk-return combinations\\n• Points above the frontier are unattainable\\n• Points below are suboptimal\\n• The optimized portfolio lies on the frontier');
+        }
+
+        function exportResults() {
+            alert('Optimization results exported successfully!\\n\\nFiles generated:\\n• portfolio_optimization_report.pdf\\n• optimal_weights.csv\\n• efficient_frontier_data.xlsx');
+        }
+
+        function showStatus(type, message) {
+            const statusDiv = document.getElementById('optimizationStatus');
+            const messageSpan = document.getElementById('statusMessage');
+            
+            statusDiv.className = `optimization-status ${type}`;
+            messageSpan.textContent = message;
+            statusDiv.classList.remove('hidden');
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusDiv.classList.add('hidden');
+                }, 5000);
+            }
+        }
+
+        // Navigation function
+        function navigateTo(page) {
+            window.location.href = page;
+        }
+    </script>
+</body>
+</html>

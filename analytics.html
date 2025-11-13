@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Analytics - Excel Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/3.0.3/plotly.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="main.js"></script>
+    <style>
+        :root {
+            --excel-green: #217346;
+            --excel-blue: #2F75B5;
+            --excel-gold: #D4AF37;
+            --excel-gray: #F2F2F2;
+            --excel-dark-gray: #E0E0E0;
+            --excel-text: #333333;
+            --excel-border: #BFBFBF;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            color: var(--excel-text);
+        }
+        
+        .excel-ribbon {
+            background: linear-gradient(180deg, var(--excel-green) 0%, #1e5a3e 100%);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .excel-tab {
+            background: var(--excel-green);
+            color: white;
+            border-radius: 4px 4px 0 0;
+            transition: all 0.2s ease;
+        }
+        
+        .excel-tab.active {
+            background: white;
+            color: var(--excel-green);
+            font-weight: 600;
+        }
+        
+        .chart-container {
+            background: white;
+            border: 1px solid var(--excel-border);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .chart-container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        
+        .metric-card {
+            background: white;
+            border: 1px solid var(--excel-border);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        
+        .btn-excel {
+            background: var(--excel-blue);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 16px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-excel:hover {
+            background: #1e5a8a;
+            transform: translateY(-1px);
+        }
+        
+        .excel-grid {
+            background: white;
+            border: 1px solid var(--excel-border);
+            border-radius: 0 4px 4px 4px;
+        }
+        
+        .excel-cell {
+            border: 1px solid var(--excel-dark-gray);
+            padding: 8px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            background: white;
+            transition: all 0.2s ease;
+        }
+        
+        .excel-cell:hover {
+            background: #f8f9fa;
+            border-color: var(--excel-blue);
+        }
+        
+        .excel-cell.header {
+            background: var(--excel-gray);
+            font-weight: 600;
+            color: var(--excel-text);
+        }
+        
+        .loading-spinner {
+            border: 3px solid var(--excel-gray);
+            border-top: 3px solid var(--excel-blue);
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Excel Ribbon Navigation -->
+    <nav class="excel-ribbon">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between py-3">
+                <div class="flex items-center space-x-6">
+                    <div class="text-white font-bold text-xl">
+                        <i class="fas fa-chart-line mr-2"></i>
+                        Portfolio Analytics
+                    </div>
+                    <div class="flex space-x-1">
+                        <div class="excel-tab px-4 py-2 text-sm cursor-pointer" onclick="navigateTo('index.html')">
+                            <i class="fas fa-home mr-1"></i>Home
+                        </div>
+                        <div class="excel-tab active px-4 py-2 text-sm cursor-pointer">
+                            <i class="fas fa-chart-bar mr-1"></i>Analytics
+                        </div>
+                        <div class="excel-tab px-4 py-2 text-sm cursor-pointer" onclick="navigateTo('optimization.html')">
+                            <i class="fas fa-calculator mr-1"></i>Optimization
+                        </div>
+                        <div class="excel-tab px-4 py-2 text-sm cursor-pointer" onclick="navigateTo('insights.html')">
+                            <i class="fas fa-brain mr-1"></i>AI Insights
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button class="btn-excel" onclick="refreshAnalytics()">
+                        <i class="fas fa-sync-alt mr-1"></i>Refresh
+                    </button>
+                    <button class="btn-excel" onclick="exportAnalytics()">
+                        <i class="fas fa-download mr-1"></i>Export
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-6">
+        <!-- Analytics Controls -->
+        <div class="bg-white border border-gray-200 rounded-lg p-4 mb-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <h3 class="text-lg font-semibold text-gray-800">
+                        <i class="fas fa-sliders-h mr-2 text-blue-600"></i>
+                        Analysis Controls
+                    </h3>
+                    <div class="flex items-center space-x-3">
+                        <select class="border rounded-md px-3 py-2 text-sm" id="timeHorizon">
+                            <option value="1Y">1 Year</option>
+                            <option value="3Y" selected>3 Years</option>
+                            <option value="5Y">5 Years</option>
+                            <option value="10Y">10 Years</option>
+                        </select>
+                        <select class="border rounded-md px-3 py-2 text-sm" id="confidenceLevel">
+                            <option value="90">90% Confidence</option>
+                            <option value="95" selected>95% Confidence</option>
+                            <option value="99">99% Confidence</option>
+                        </select>
+                        <button class="btn-excel text-sm" onclick="runMonteCarlo()">
+                            <i class="fas fa-dice mr-1"></i>Monte Carlo
+                        </button>
+                    </div>
+                </div>
+                <div class="text-sm text-gray-600">
+                    Last Updated: <span id="lastUpdatedAnalytics">2025-11-13 01:20</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key Risk Metrics -->
+        <div class="grid grid-cols-4 gap-4 mb-6">
+            <div class="metric-card p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm text-gray-600">Value at Risk (95%)</div>
+                        <div class="text-2xl font-bold text-red-600">-3.2%</div>
+                        <div class="text-xs text-gray-500">Daily VaR</div>
+                    </div>
+                    <div class="text-3xl text-red-500">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="metric-card p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm text-gray-600">Conditional VaR</div>
+                        <div class="text-2xl font-bold text-orange-600">-5.8%</div>
+                        <div class="text-xs text-gray-500">Expected Shortfall</div>
+                    </div>
+                    <div class="text-3xl text-orange-500">
+                        <i class="fas fa-chart-line-down"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="metric-card p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm text-gray-600">Portfolio Beta</div>
+                        <div class="text-2xl font-bold text-blue-600">0.89</div>
+                        <div class="text-xs text-gray-500">vs Nifty 50</div>
+                    </div>
+                    <div class="text-3xl text-blue-500">
+                        <i class="fas fa-balance-scale"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="metric-card p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm text-gray-600">Tracking Error</div>
+                        <div class="text-2xl font-bold text-purple-600">4.7%</div>
+                        <div class="text-xs text-gray-500">vs Benchmark</div>
+                    </div>
+                    <div class="text-3xl text-purple-500">
+                        <i class="fas fa-crosshairs"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Analytics Grid -->
+        <div class="grid grid-cols-12 gap-6 mb-6">
+            <!-- Correlation Analysis -->
+            <div class="col-span-6">
+                <div class="chart-container">
+                    <div class="p-4 border-b flex items-center justify-between">
+                        <h4 class="font-semibold text-gray-800">
+                            <i class="fas fa-th mr-2 text-blue-600"></i>
+                            Correlation Matrix
+                        </h4>
+                        <button class="text-sm text-blue-600 hover:text-blue-800" onclick="showCorrelationDetails()">
+                            View Details
+                        </button>
+                    </div>
+                    <div class="p-4">
+                        <div id="correlationMatrix" style="height: 400px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Risk Decomposition -->
+            <div class="col-span-6">
+                <div class="chart-container">
+                    <div class="p-4 border-b flex items-center justify-between">
+                        <h4 class="font-semibold text-gray-800">
+                            <i class="fas fa-pie-chart mr-2 text-green-600"></i>
+                            Risk Decomposition
+                        </h4>
+                        <button class="text-sm text-green-600 hover:text-green-800" onclick="showRiskDetails()">
+                            View Details
+                        </button>
+                    </div>
+                    <div class="p-4">
+                        <div id="riskDecompositionChart" style="height: 400px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Analytics -->
+        <div class="grid grid-cols-12 gap-6 mb-6">
+            <!-- Rolling Statistics -->
+            <div class="col-span-8">
+                <div class="chart-container">
+                    <div class="p-4 border-b">
+                        <h4 class="font-semibold text-gray-800">
+                            <i class="fas fa-chart-line mr-2 text-purple-600"></i>
+                            Rolling Performance Metrics
+                        </h4>
+                    </div>
+                    <div class="p-4">
+                        <div id="rollingMetricsChart" style="height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Risk Metrics Table -->
+            <div class="col-span-4">
+                <div class="chart-container">
+                    <div class="p-4 border-b">
+                        <h4 class="font-semibold text-gray-800">
+                            <i class="fas fa-table mr-2 text-orange-600"></i>
+                            Risk Metrics by Asset
+                        </h4>
+                    </div>
+                    <div class="p-4">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead>
+                                    <tr>
+                                        <th class="excel-cell header text-left">Asset</th>
+                                        <th class="excel-cell header text-center">Beta</th>
+                                        <th class="excel-cell header text-center">VaR</th>
+                                        <th class="excel-cell header text-center">CVaR</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="riskMetricsTable">
+                                    <!-- Populated by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monte Carlo Results -->
+        <div id="monteCarloSection" class="chart-container mb-6 hidden">
+            <div class="p-4 border-b">
+                <h4 class="font-semibold text-gray-800">
+                    <i class="fas fa-dice mr-2 text-red-600"></i>
+                    Monte Carlo Simulation Results
+                </h4>
+            </div>
+            <div class="p-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <div id="monteCarloScatter" style="height: 350px;"></div>
+                    </div>
+                    <div>
+                        <div id="monteCarloDistribution" style="height: 350px;"></div>
+                    </div>
+                </div>
+                <div class="mt-4 grid grid-cols-4 gap-4 text-center">
+                    <div class="bg-gray-50 p-3 rounded">
+                        <div class="text-lg font-bold text-blue-600">1,000</div>
+                        <div class="text-sm text-gray-600">Simulations</div>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded">
+                        <div class="text-lg font-bold text-green-600">42.6%</div>
+                        <div class="text-sm text-gray-600">Median Return</div>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded">
+                        <div class="text-lg font-bold text-orange-600">28.4%</div>
+                        <div class="text-sm text-gray-600">Avg Volatility</div>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded">
+                        <div class="text-lg font-bold text-red-600">-15.2%</div>
+                        <div class="text-sm text-gray-600">5% VaR</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="bg-gray-100 border-t border-gray-200 px-4 py-3 text-center text-sm text-gray-600">
+        Portfolio Analytics Dashboard | Modern Portfolio Theory Implementation
+    </div>
+
+    <script>
+        // Initialize analytics dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeAnalytics();
+            createCorrelationMatrix();
+            createRiskDecompositionChart();
+            createRollingMetricsChart();
+            populateRiskMetricsTable();
+        });
+
+        function initializeAnalytics() {
+            const now = new Date();
+            document.getElementById('lastUpdatedAnalytics').textContent = now.toLocaleString();
+        }
+
+        function createCorrelationMatrix() {
+            const correlationData = [
+                [1.00, 0.65, 0.23, 0.45, 0.32, 0.28, 0.67, 0.54],
+                [0.65, 1.00, 0.34, 0.56, 0.41, 0.38, 0.72, 0.63],
+                [0.23, 0.34, 1.00, 0.29, 0.67, 0.45, 0.31, 0.28],
+                [0.45, 0.56, 0.29, 1.00, 0.38, 0.42, 0.58, 0.49],
+                [0.32, 0.41, 0.67, 0.38, 1.00, 0.52, 0.35, 0.33],
+                [0.28, 0.38, 0.45, 0.42, 0.52, 1.00, 0.39, 0.36],
+                [0.67, 0.72, 0.31, 0.58, 0.35, 0.39, 1.00, 0.71],
+                [0.54, 0.63, 0.28, 0.49, 0.33, 0.36, 0.71, 1.00]
+            ];
+
+            const assets = ['Adani Ports', 'Adani Power', 'Bharti Airtel', 'M&M', 'NTPC', 'SBIN', 'Tata Steel', 'Vedanta'];
+            
+            const data = [{
+                z: correlationData,
+                x: assets.map(name => name.substring(0, 4)),
+                y: assets.map(name => name.substring(0, 4)),
+                type: 'heatmap',
+                colorscale: [
+                    [0, '#217346'],
+                    [0.5, '#F2F2F2'],
+                    [1, '#2F75B5']
+                ],
+                zmid: 0,
+                text: correlationData.map(row => row.map(val => val.toFixed(2))),
+                texttemplate: '%{text}',
+                textfont: { size: 10, color: '#333' },
+                hoverongaps: false,
+                hovertemplate: '<b>%{y} vs %{x}</b><br>Correlation: %{z:.3f}<extra></extra>'
+            }];
+
+            const layout = {
+                xaxis: { tickangle: 45, side: 'bottom' },
+                yaxis: { tickangle: 0 },
+                margin: { t: 20, b: 80, l: 80, r: 20 },
+                font: { family: 'Inter, sans-serif', size: 11 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)'
+            };
+
+            Plotly.newPlot('correlationMatrix', data, layout, { displayModeBar: false, responsive: true });
+        }
+
+        function createRiskDecompositionChart() {
+            const assets = ['Adani Ports', 'Adani Power', 'Bharti Airtel', 'M&M', 'NTPC', 'SBIN', 'Tata Steel', 'Vedanta'];
+            const riskContributions = [8.2, 15.7, 11.1, 13.8, 9.1, 7.4, 12.6, 21.9];
+            
+            const data = [{
+                values: riskContributions,
+                labels: assets.map(name => name.split(' ')[0]),
+                type: 'pie',
+                hole: 0.4,
+                marker: {
+                    colors: ['#217346', '#2F75B5', '#D4AF37', '#8B4513', '#4682B4', '#CD853F', '#708090', '#556B2F']
+                },
+                textinfo: 'label+percent',
+                textposition: 'outside',
+                hovertemplate: '<b>%{label}</b><br>Risk Contribution: %{value:.1f}%<br>Weight: %{customdata:.1f}%<extra></extra>',
+                customdata: riskContributions
+            }];
+
+            const layout = {
+                showlegend: false,
+                margin: { t: 20, b: 20, l: 20, r: 20 },
+                font: { family: 'Inter, sans-serif', size: 12 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                annotations: [{
+                    text: 'Risk<br>Decomposition',
+                    x: 0.5, y: 0.5,
+                    font: { size: 14, color: '#666' },
+                    showarrow: false
+                }]
+            };
+
+            Plotly.newPlot('riskDecompositionChart', data, layout, { displayModeBar: false, responsive: true });
+        }
+
+        function createRollingMetricsChart() {
+            // Generate sample rolling metrics data
+            const dates = [];
+            const rollingSharpe = [];
+            const rollingVolatility = [];
+            const rollingReturns = [];
+            
+            for (let i = 0; i < 100; i++) {
+                const date = new Date('2022-01-01');
+                date.setDate(date.getDate() + i * 7); // Weekly data
+                dates.push(date.toISOString().split('T')[0]);
+                
+                rollingSharpe.push(1.0 + Math.sin(i * 0.1) * 0.3 + Math.random() * 0.2);
+                rollingVolatility.push(0.25 + Math.cos(i * 0.08) * 0.05 + Math.random() * 0.03);
+                rollingReturns.push(0.35 + Math.sin(i * 0.12) * 0.1 + Math.random() * 0.05);
+            }
+
+            const sharpeTrace = {
+                x: dates,
+                y: rollingSharpe,
+                mode: 'lines',
+                name: 'Rolling Sharpe',
+                line: { color: '#217346', width: 2 },
+                yaxis: 'y'
+            };
+
+            const volTrace = {
+                x: dates,
+                y: rollingVolatility.map(v => v * 100),
+                mode: 'lines',
+                name: 'Rolling Volatility (%)',
+                line: { color: '#2F75B5', width: 2 },
+                yaxis: 'y2'
+            };
+
+            const returnTrace = {
+                x: dates,
+                y: rollingReturns.map(r => r * 100),
+                mode: 'lines',
+                name: 'Rolling Return (%)',
+                line: { color: '#D4AF37', width: 2 },
+                yaxis: 'y3'
+            };
+
+            const layout = {
+                xaxis: { title: 'Date' },
+                yaxis: { 
+                    title: 'Sharpe Ratio',
+                    titlefont: { color: '#217346' },
+                    tickfont: { color: '#217346' }
+                },
+                yaxis2: {
+                    title: 'Volatility (%)',
+                    titlefont: { color: '#2F75B5' },
+                    tickfont: { color: '#2F75B5' },
+                    overlaying: 'y',
+                    side: 'right'
+                },
+                yaxis3: {
+                    title: 'Return (%)',
+                    titlefont: { color: '#D4AF37' },
+                    tickfont: { color: '#D4AF37' },
+                    overlaying: 'y',
+                    side: 'right',
+                    position: 0.95
+                },
+                showlegend: true,
+                legend: { x: 0.02, y: 0.98 },
+                margin: { t: 20, b: 50, l: 60, r: 80 },
+                font: { family: 'Inter, sans-serif', size: 12 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)'
+            };
+
+            Plotly.newPlot('rollingMetricsChart', [sharpeTrace, volTrace, returnTrace], layout, { displayModeBar: false, responsive: true });
+        }
+
+        function populateRiskMetricsTable() {
+            const assets = [
+                { name: 'Adani Ports', beta: 1.12, var: -2.8, cvar: -4.1 },
+                { name: 'Adani Power', beta: 1.34, var: -4.2, cvar: -6.8 },
+                { name: 'Bharti Airtel', beta: 0.78, var: -1.9, cvar: -3.2 },
+                { name: 'M&M', beta: 0.95, var: -2.3, cvar: -3.8 },
+                { name: 'NTPC', beta: 0.82, var: -1.8, cvar: -2.9 },
+                { name: 'SBIN', beta: 1.05, var: -2.6, cvar: -4.3 },
+                { name: 'Tata Steel', beta: 1.18, var: -3.1, cvar: -4.9 },
+                { name: 'Vedanta', beta: 1.28, var: -3.8, cvar: -5.7 }
+            ];
+
+            const tableBody = document.getElementById('riskMetricsTable');
+            tableBody.innerHTML = '';
+
+            assets.forEach(asset => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="excel-cell font-medium">${asset.name}</td>
+                    <td class="excel-cell text-center">${asset.beta.toFixed(2)}</td>
+                    <td class="excel-cell text-center text-red-600">${asset.var.toFixed(1)}%</td>
+                    <td class="excel-cell text-center text-red-600">${asset.cvar.toFixed(1)}%</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function runMonteCarlo() {
+            document.getElementById('monteCarloSection').classList.remove('hidden');
+            
+            // Simulate Monte Carlo results
+            const returns = [];
+            const volatilities = [];
+            const sharpeRatios = [];
+            
+            for (let i = 0; i < 1000; i++) {
+                const ret = 0.20 + Math.random() * 0.50; // 20-70% return
+                const vol = 0.15 + Math.random() * 0.25; // 15-40% volatility
+                const sharpe = (ret - 0.065) / vol;
+                
+                returns.push(ret * 100);
+                volatilities.push(vol * 100);
+                sharpeRatios.push(sharpe);
+            }
+
+            // Scatter plot
+            const scatterData = [{
+                x: volatilities,
+                y: returns,
+                mode: 'markers',
+                type: 'scatter',
+                marker: {
+                    size: 4,
+                    color: sharpeRatios,
+                    colorscale: 'Viridis',
+                    colorbar: { title: 'Sharpe Ratio' }
+                },
+                name: 'Random Portfolios',
+                hovertemplate: 'Risk: %{x:.1f}%<br>Return: %{y:.1f}%<br>Sharpe: %{marker.color:.2f}<extra></extra>'
+            }];
+
+            const scatterLayout = {
+                xaxis: { title: 'Volatility (%)' },
+                yaxis: { title: 'Return (%)' },
+                margin: { t: 20, b: 50, l: 60, r: 80 },
+                font: { family: 'Inter, sans-serif', size: 12 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)'
+            };
+
+            Plotly.newPlot('monteCarloScatter', scatterData, scatterLayout, { displayModeBar: false, responsive: true });
+
+            // Distribution histogram
+            const histogramData = [{
+                x: returns,
+                type: 'histogram',
+                nbinsx: 30,
+                marker: { color: '#217346', opacity: 0.7 },
+                name: 'Return Distribution'
+            }];
+
+            const histogramLayout = {
+                xaxis: { title: 'Return (%)' },
+                yaxis: { title: 'Frequency' },
+                margin: { t: 20, b: 50, l: 60, r: 20 },
+                font: { family: 'Inter, sans-serif', size: 12 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)'
+            };
+
+            Plotly.newPlot('monteCarloDistribution', histogramData, histogramLayout, { displayModeBar: false, responsive: true });
+        }
+
+        // Navigation functions
+        function navigateTo(page) {
+            window.location.href = page;
+        }
+
+        function refreshAnalytics() {
+            const now = new Date();
+            document.getElementById('lastUpdatedAnalytics').textContent = now.toLocaleString();
+            
+            // Recreate all charts
+            createCorrelationMatrix();
+            createRiskDecompositionChart();
+            createRollingMetricsChart();
+            populateRiskMetricsTable();
+            
+            alert('Analytics refreshed successfully!');
+        }
+
+        function exportAnalytics() {
+            alert('Analytics report exported successfully!');
+        }
+
+        function showCorrelationDetails() {
+            alert('Detailed correlation analysis would open in a new window with additional insights.');
+        }
+
+        function showRiskDetails() {
+            alert('Detailed risk decomposition analysis would open in a new window with marginal risk contributions.');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+﻿=== ASSET SUMMARY ===
+  Asset-Level Statistics  Unnamed: 1 Unnamed: 2      Unnamed: 3 Unnamed: 4 Unnamed: 5   Unnamed: 6  Unnamed: 7       Unnamed: 8 Unnamed: 9
+0                    NaN         NaN        NaN             NaN        NaN        NaN          NaN         NaN              NaN        NaN
+1                 Ticker  Mean_Daily  Std_Daily  Variance_Daily   Skewness   Kurtosis  Mean_Annual  Std_Annual  Variance_Annual     Sharpe
+2          ADANIPORTS.NS    0.001325   0.026122        0.000682  -0.980107  12.302559     0.333995    0.414672         0.171953   0.648692
+3          ADANIPOWER.NS    0.002349   0.035431        0.001255   0.558274   6.741242      0.59184    0.562444         0.316343   0.936697
+4          BHARTIARTL.NS    0.001204   0.017917        0.000321   0.306427   5.486339     0.303368    0.284431         0.080901   0.838052
+5                 M&M.NS    0.001658   0.021485        0.000462   0.530819   6.459251     0.417898    0.341068         0.116327   1.034686
+6                NTPC.NS    0.001159   0.018557        0.000344  -0.302013   5.806115      0.29208    0.294587         0.086781    0.77084
+7                SBIN.NS    0.000961   0.020837        0.000434  -0.348631   7.611061     0.242219    0.330772          0.10941   0.535773
+8           TATASTEEL.NS    0.001274     0.0237        0.000562   -0.11489   3.598363     0.320977    0.376219          0.14154   0.680395
+9                VEDL.NS    0.001881   0.027705        0.000768   -0.70657   7.266652     0.473994      0.4398         0.193424   0.929956
+
+=== EQUAL PORTFOLIO ===
+   Equal-Weighted Portfolio Analysis Unnamed: 1              Unnamed: 2     Unnamed: 3           Unnamed: 4
+0                                NaN        NaN                     NaN            NaN                  NaN
+1                  Portfolio Metrics        NaN                     NaN            NaN                  NaN
+2                             Metric      Value                     NaN            NaN                  NaN
+3             Expected Annual Return   0.372046                     NaN            NaN                  NaN
+4        Annual Volatility (Std Dev)   0.257583                     NaN            NaN                  NaN
+5                       Sharpe Ratio    1.19203                     NaN            NaN                  NaN
+6                   Number of Assets          8                     NaN            NaN                  NaN
+7                   Weight per Asset      0.125                     NaN            NaN                  NaN
+8                                NaN        NaN                     NaN            NaN                  NaN
+9                                NaN        NaN                     NaN            NaN                  NaN
+10     Asset Weights & Contributions        NaN                     NaN            NaN                  NaN
+11                            Ticker     Weight  Contribution to Return  Marginal Risk  Risk Contribution %
+12                     ADANIPORTS.NS      0.125                0.041749       0.301162             0.146148
+13                     ADANIPOWER.NS      0.125                 0.07398       0.377864              0.18337
+14                     BHARTIARTL.NS      0.125                0.037921       0.157606             0.076483
+15                            M&M.NS      0.125                0.052237       0.206156             0.100043
+16                           NTPC.NS      0.125                 0.03651       0.196261             0.095242
+17                           SBIN.NS      0.125                0.030277       0.238469             0.115725
+18                      TATASTEEL.NS      0.125                0.040122       0.274379             0.133151
+19                           VEDL.NS      0.125                0.059249       0.308765             0.149838
+
+=== OPTIMIZED PORTFOLIO ===
+   Optimized Portfolio (Maximum Sharpe Ratio)      Unnamed: 1      Unnamed: 2   Unnamed: 3              Unnamed: 4     Unnamed: 5           Unnamed: 6
+0                                         NaN             NaN             NaN          NaN                     NaN            NaN                  NaN
+1            Portfolio Performance Comparison             NaN             NaN          NaN                     NaN            NaN                  NaN
+2                                      Metric  Equal-Weighted       Optimized  Improvement                     NaN            NaN                  NaN
+3                      Expected Annual Return        0.372046        0.425781     0.053734                     NaN            NaN                  NaN
+4                           Annual Volatility        0.257583        0.261913      0.00433                     NaN            NaN                  NaN
+5                                Sharpe Ratio         1.19203        1.377483     0.185452                     NaN            NaN                  NaN
+6                                         NaN             NaN             NaN          NaN                     NaN            NaN                  NaN
+7                                         NaN             NaN             NaN          NaN                     NaN            NaN                  NaN
+8                Optimization Status: SUCCESS             NaN             NaN          NaN                     NaN            NaN                  NaN
+9                   Sharpe Improvement: 15.6%             NaN             NaN          NaN                     NaN            NaN                  NaN
+10                                        NaN             NaN             NaN          NaN                     NaN            NaN                  NaN
+11                                        NaN             NaN             NaN          NaN                     NaN            NaN                  NaN
+12      Optimal Weights & Asset Contributions             NaN             NaN          NaN                     NaN            NaN                  NaN
+13                                     Ticker    Equal Weight  Optimal Weight   Difference  Contribution to Return  Marginal Risk  Risk Contribution %
+14                              ADANIPORTS.NS           0.125             0.0       -0.125                     0.0       0.236161                  0.0
+15                              ADANIPOWER.NS           0.125         0.17785      0.05285                0.105258       0.382465             0.259709
+16                              BHARTIARTL.NS           0.125        0.229105     0.104105                0.069503       0.173045             0.151369
+17                                     M&M.NS           0.125         0.34654      0.22154                0.144818       0.256191             0.338969
+18                                    NTPC.NS           0.125        0.058497    -0.066503                0.017086       0.164851             0.036819
+19                                    SBIN.NS           0.125               0       -0.125                       0       0.189925                    0
+20                               TATASTEEL.NS           0.125               0       -0.125                       0       0.222404                    0
+21                                    VEDL.NS           0.125        0.188009     0.063009                0.089115       0.296915             0.213134

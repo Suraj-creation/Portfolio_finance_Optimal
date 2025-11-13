@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Dashboard - Excel Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/3.0.3/plotly.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --excel-green: #217346;
+            --excel-blue: #2F75B5;
+            --excel-gold: #D4AF37;
+            --excel-gray: #F2F2F2;
+            --excel-dark-gray: #E0E0E0;
+            --excel-text: #333333;
+            --excel-border: #BFBFBF;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            color: var(--excel-text);
+        }
+        
+        .excel-ribbon {
+            background: linear-gradient(180deg, var(--excel-green) 0%, #1e5a3e 100%);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .excel-tab {
+            background: var(--excel-green);
+            color: white;
+            border-radius: 4px 4px 0 0;
+            transition: all 0.2s ease;
+        }
+        
+        .excel-tab.active {
+            background: white;
+            color: var(--excel-green);
+            font-weight: 600;
+        }
+        
+        .excel-tab:hover {
+            background: #1e5a3e;
+            color: white;
+        }
+        
+        .excel-tab.active:hover {
+            background: white;
+            color: var(--excel-green);
+        }
+        
+        .excel-grid {
+            background: white;
+            border: 1px solid var(--excel-border);
+            border-radius: 0 4px 4px 4px;
+        }
+        
+        .excel-cell {
+            border: 1px solid var(--excel-dark-gray);
+            padding: 8px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            background: white;
+            transition: all 0.2s ease;
+        }
+        
+        .excel-cell:hover {
+            background: #f8f9fa;
+            border-color: var(--excel-blue);
+        }
+        
+        .excel-cell.header {
+            background: var(--excel-gray);
+            font-weight: 600;
+            color: var(--excel-text);
+        }
+        
+        .excel-cell.selected {
+            background: #e3f2fd;
+            border-color: var(--excel-blue);
+            box-shadow: inset 0 0 0 2px var(--excel-blue);
+        }
+        
+        .formula-bar {
+            background: white;
+            border: 1px solid var(--excel-border);
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+        }
+        
+        .chart-container {
+            background: white;
+            border: 1px solid var(--excel-border);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        
+        .metric-card {
+            background: white;
+            border: 1px solid var(--excel-border);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        
+        .btn-excel {
+            background: var(--excel-blue);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 16px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-excel:hover {
+            background: #1e5a8a;
+            transform: translateY(-1px);
+        }
+        
+        .status-bar {
+            background: var(--excel-gray);
+            border-top: 1px solid var(--excel-border);
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .loading-spinner {
+            border: 3px solid var(--excel-gray);
+            border-top: 3px solid var(--excel-blue);
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .sheet-tab {
+            background: var(--excel-gray);
+            border: 1px solid var(--excel-border);
+            border-bottom: none;
+            border-radius: 4px 4px 0 0;
+            padding: 6px 16px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .sheet-tab.active {
+            background: white;
+            border-bottom: 1px solid white;
+            margin-bottom: -1px;
+            font-weight: 600;
+        }
+        
+        .sheet-tab:hover {
+            background: #e9ecef;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Excel Ribbon Navigation -->
+    <nav class="excel-ribbon">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between py-3">
+                <div class="flex items-center space-x-6">
+                    <div class="text-white font-bold text-xl">
+                        <i class="fas fa-chart-line mr-2"></i>
+                        Portfolio Dashboard
+                    </div>
+                    <div class="flex space-x-1">
+                        <div class="excel-tab px-4 py-2 text-sm cursor-pointer relative" id="fileMenuTab">
+                            <i class="fas fa-file mr-1"></i>File
+                            <div id="fileDropdown" class="hidden absolute top-full left-0 mt-1 bg-white shadow-lg rounded-md py-2 w-48 z-50 border border-gray-200">
+                                <a href="#" onclick="downloadExcel(); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-download mr-2"></i>Download Excel
+                                </a>
+                                <a href="#" onclick="downloadNotebook(); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-file-code mr-2"></i>Download Notebook
+                                </a>
+                                <a href="#" onclick="downloadPDF(); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-file-pdf mr-2"></i>Export to PDF
+                                </a>
+                                <hr class="my-2">
+                                <a href="#" onclick="refreshData(); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-sync mr-2"></i>Refresh Data
+                                </a>
+                            </div>
+                        </div>
+                        <div class="excel-tab active px-4 py-2 text-sm cursor-pointer" onclick="navigateTo('index.html')">
+                            <i class="fas fa-home mr-1"></i>Home
+                        </div>
+                        <div class="excel-tab px-4 py-2 text-sm cursor-pointer relative" id="dataMenuTab">
+                            <i class="fas fa-database mr-1"></i>Data
+                            <div id="dataDropdown" class="hidden absolute top-full left-0 mt-1 bg-white shadow-lg rounded-md py-2 w-56 z-50 border border-gray-200">
+                                <a href="#" onclick="filterData('all'); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-list mr-2"></i>View All Assets
+                                </a>
+                                <a href="#" onclick="filterData('top'); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-star mr-2"></i>Top Performers
+                                </a>
+                                <a href="#" onclick="filterData('optimized'); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-chart-line mr-2"></i>Optimized Weights
+                                </a>
+                                <hr class="my-2">
+                                <a href="#" onclick="viewCorrelation(); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-project-diagram mr-2"></i>Correlation Matrix
+                                </a>
+                                <a href="#" onclick="viewCovariance(); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-table mr-2"></i>Covariance Matrix
+                                </a>
+                            </div>
+                        </div>
+                        <div class="excel-tab px-4 py-2 text-sm cursor-pointer relative" id="chartsMenuTab">
+                            <i class="fas fa-chart-bar mr-1"></i>Charts
+                            <div id="chartsDropdown" class="hidden absolute top-full left-0 mt-1 bg-white shadow-lg rounded-md py-2 w-64 z-50 border border-gray-200">
+                                <a href="#" onclick="showChart('allocation'); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-chart-pie mr-2"></i>Portfolio Allocation
+                                </a>
+                                <a href="#" onclick="showChart('weights'); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-balance-scale mr-2"></i>Weight Allocation
+                                </a>
+                                <a href="#" onclick="showChart('riskReturn'); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-chart-scatter mr-2"></i>Risk-Return Profile
+                                </a>
+                                <a href="#" onclick="showChart('frontier'); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-chart-area mr-2"></i>Efficient Frontier
+                                </a>
+                                <hr class="my-2">
+                                <a href="#" onclick="showChart('cumulative'); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-chart-line mr-2"></i>Cumulative Returns
+                                </a>
+                                <a href="#" onclick="showChart('drawdown'); return false;" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-arrow-down mr-2"></i>Drawdown Analysis
+                                </a>
+                            </div>
+                        </div>
+                        <div class="excel-tab px-4 py-2 text-sm cursor-pointer" onclick="navigateTo('analytics.html')">
+                            <i class="fas fa-calculator mr-1"></i>Analysis
+                        </div>
+                        <div class="excel-tab px-4 py-2 text-sm cursor-pointer" onclick="navigateTo('insights.html')">
+                            <i class="fas fa-brain mr-1"></i>AI Insights
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button class="btn-excel" onclick="uploadData()">
+                        <i class="fas fa-upload mr-1"></i>Upload Data
+                    </button>
+                    <button class="btn-excel" onclick="exportReport()">
+                        <i class="fas fa-download mr-1"></i>Export
+                    </button>
+                    <div class="text-white text-sm">
+                        <i class="fas fa-clock mr-1"></i>
+                        Last Updated: <span id="lastUpdated">2025-11-13 01:20</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Formula Bar -->
+    <div class="bg-white border-b border-gray-200 px-4 py-2">
+        <div class="flex items-center space-x-3">
+            <div class="text-sm font-medium text-gray-600 w-16">Formula:</div>
+            <div class="formula-bar flex-1" id="formulaBar">
+                =SUMPRODUCT(weights_range, mean_annual_range)
+            </div>
+            <button class="btn-excel text-sm" onclick="calculatePortfolio()">
+                <i class="fas fa-calculator mr-1"></i>Calculate
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-6">
+        <!-- Sheet Tabs -->
+        <div class="flex border-b border-gray-200 mb-6">
+            <div class="sheet-tab active" onclick="switchSheet('overview')">
+                <i class="fas fa-table mr-1"></i>Overview
+            </div>
+            <div class="sheet-tab" onclick="switchSheet('assets')">
+                <i class="fas fa-coins mr-1"></i>Asset Analysis
+            </div>
+            <div class="sheet-tab" onclick="switchSheet('optimization')">
+                <i class="fas fa-chart-line mr-1"></i>Optimization
+            </div>
+            <div class="sheet-tab" onclick="switchSheet('backtest')">
+                <i class="fas fa-history mr-1"></i>Backtest
+            </div>
+        </div>
+
+        <!-- Overview Sheet Content -->
+        <div id="overview-sheet" class="sheet-content">
+            <div class="grid grid-cols-12 gap-6">
+                <!-- Key Metrics Cards -->
+                <div class="col-span-12 mb-6">
+                    <div class="grid grid-cols-4 gap-4">
+                        <div class="metric-card p-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="text-sm text-gray-600">Total Return</div>
+                                    <div class="text-2xl font-bold text-green-600">+42.6%</div>
+                                    <div class="text-xs text-gray-500">vs Equal Weight: +37.2%</div>
+                                </div>
+                                <div class="text-3xl text-green-500">
+                                    <i class="fas fa-arrow-trend-up"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card p-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="text-sm text-gray-600">Sharpe Ratio</div>
+                                    <div class="text-2xl font-bold text-blue-600">1.38</div>
+                                    <div class="text-xs text-gray-500">vs Equal Weight: 1.19</div>
+                                </div>
+                                <div class="text-3xl text-blue-500">
+                                    <i class="fas fa-chart-line"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card p-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="text-sm text-gray-600">Volatility</div>
+                                    <div class="text-2xl font-bold text-orange-600">26.2%</div>
+                                    <div class="text-xs text-gray-500">Annualized</div>
+                                </div>
+                                <div class="text-3xl text-orange-500">
+                                    <i class="fas fa-wave-square"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card p-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="text-sm text-gray-600">Max Drawdown</div>
+                                    <div class="text-2xl font-bold text-red-600">-18.4%</div>
+                                    <div class="text-xs text-gray-500">Historical Worst</div>
+                                </div>
+                                <div class="text-3xl text-red-500">
+                                    <i class="fas fa-arrow-trend-down"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Portfolio Data Grid -->
+                <div class="col-span-8">
+                    <div class="excel-grid">
+                        <div class="bg-gray-50 px-4 py-3 border-b">
+                            <h3 class="text-lg font-semibold text-gray-800">
+                                <i class="fas fa-table mr-2 text-blue-600"></i>
+                                Portfolio Allocation
+                            </h3>
+                        </div>
+                        <div class="p-4">
+                            <div class="overflow-x-auto">
+                                <table class="w-full" id="portfolioTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="excel-cell header">Asset</th>
+                                            <th class="excel-cell header">Equal Weight</th>
+                                            <th class="excel-cell header">Optimized</th>
+                                            <th class="excel-cell header">Difference</th>
+                                            <th class="excel-cell header">Return Contrib</th>
+                                            <th class="excel-cell header">Risk Contrib</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="portfolioTableBody">
+                                        <!-- Data will be populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="col-span-4">
+                    <div class="chart-container mb-4">
+                        <div class="p-4 border-b">
+                            <h4 class="font-semibold text-gray-800">
+                                <i class="fas fa-chart-pie mr-2 text-green-600"></i>
+                                Weight Allocation
+                            </h4>
+                        </div>
+                        <div class="p-4">
+                            <div id="allocationChart" style="height: 250px;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <div class="p-4 border-b">
+                            <h4 class="font-semibold text-gray-800">
+                                <i class="fas fa-balance-scale mr-2 text-purple-600"></i>
+                                Risk-Return Profile
+                            </h4>
+                        </div>
+                        <div class="p-4">
+                            <div id="riskReturnChart" style="height: 200px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Other sheets will be loaded dynamically -->
+        <div id="assets-sheet" class="sheet-content hidden">
+            <div class="text-center py-12">
+                <div class="loading-spinner mx-auto mb-4"></div>
+                <p class="text-gray-600">Loading Asset Analysis...</p>
+            </div>
+        </div>
+
+        <div id="optimization-sheet" class="sheet-content hidden">
+            <div class="text-center py-12">
+                <div class="loading-spinner mx-auto mb-4"></div>
+                <p class="text-gray-600">Loading Optimization Results...</p>
+            </div>
+        </div>
+
+        <div id="backtest-sheet" class="sheet-content hidden">
+            <div class="text-center py-12">
+                <div class="loading-spinner mx-auto mb-4"></div>
+                <p class="text-gray-600">Loading Backtest Results...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar fixed bottom-0 left-0 right-0 px-4 py-2 flex justify-between items-center">
+        <div class="flex items-center space-x-4">
+            <span>Ready</span>
+            <span class="text-green-600">
+                <i class="fas fa-check-circle mr-1"></i>
+                Calculations Complete
+            </span>
+        </div>
+        <div class="flex items-center space-x-4">
+            <span>8 Assets</span>
+            <span>1,258 Observations</span>
+            <span>Sharpe: 1.38</span>
+        </div>
+    </div>
+
+    <!-- AI Insights Modal -->
+    <div id="aiModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-96 overflow-y-auto">
+            <div class="p-6 border-b">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">
+                        <i class="fas fa-brain mr-2 text-purple-600"></i>
+                        AI Portfolio Insights
+                    </h3>
+                    <button onclick="closeAIModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <div id="aiInsightsContent">
+                    <div class="text-center py-8">
+                        <div class="loading-spinner mx-auto mb-4"></div>
+                        <p class="text-gray-600">Generating AI insights...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+    <script src="portfolio-engine.js"></script>
+</body>
+</html>
