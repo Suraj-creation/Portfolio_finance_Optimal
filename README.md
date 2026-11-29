@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/project-mark.svg" alt="NSE Portfolio Optimization project mark" width="112">
+  <img src="docs/readme/project-art.webp" alt="Brass locator finding a tangency point on the portfolio frontier" width="220">
 </p>
 
 <h1 align="center">NSE Portfolio Optimization</h1>
